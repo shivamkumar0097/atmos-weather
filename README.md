@@ -2,8 +2,6 @@
 
 A cinematic, location-first weather app that turns live forecast data into an animated sky. No API keys, no backend, no sign-up — open it and it knows where you are.
 
-![Atmos preview](docs/preview.gif)
-
 ## Features
 
 - **Location on launch** — checks geolocation permission, fetches your area automatically, and shows a friendly enable-location prompt when access is off.
