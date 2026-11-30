@@ -14,8 +14,11 @@ export default function WeatherCanvas({ kind, isDay }) {
     let frame = 0
     let raf = 0
     const precip = kind === 'rain' || kind === 'snow' || kind === 'storm'
-    const starry = kind === 'clear' && !isDay
-    const cloudy = kind === 'cloud' || kind === 'fog' || (kind === 'clear' && isDay)
+    const isClear = kind === 'clear'
+    const starry = isClear && !isDay
+    const cloudy = kind === 'cloud' || kind === 'fog' || (isClear && isDay)
+    let meteors = []
+    let nextMeteorFrame = 240 + Math.floor(Math.random() * 240)
 
     const resize = () => {
       width = canvas.clientWidth || window.innerWidth
@@ -34,6 +37,7 @@ export default function WeatherCanvas({ kind, isDay }) {
       vx: precip ? (kind === 'snow' ? -0.3 + Math.random() * 0.6 : 1.3 + Math.random()) : (Math.random() - 0.5) * 0.12,
       phase: Math.random() * Math.PI * 2,
       speed: 0.008 + Math.random() * 0.02,
+      bright: Math.random() < 0.09,
     })
 
     const spawnCloud = () => ({
@@ -108,11 +112,69 @@ export default function WeatherCanvas({ kind, isDay }) {
           p.x = Math.random() * width
         }
         const shimmer = 0.5 + 0.5 * Math.sin(frame * p.speed + p.phase)
+        const alpha = starry
+          ? (p.bright ? 0.35 + shimmer * 0.5 : 0.12 + shimmer * 0.38)
+          : 0.05 + shimmer * 0.12
         ctx.beginPath()
         ctx.fillStyle = starry
-          ? `rgba(235,242,255,${0.45 + shimmer * 0.5})`
-          : `rgba(255,255,255,${0.1 + shimmer * 0.18})`
+          ? `rgba(238,244,255,${alpha})`
+          : `rgba(255,255,255,${alpha})`
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2)
+        ctx.fill()
+        if (starry && p.bright && shimmer > 0.55) {
+          const flare = (shimmer - 0.55) * 6
+          ctx.strokeStyle = `rgba(238,244,255,${alpha * 0.55})`
+          ctx.lineWidth = 0.8
+          ctx.beginPath()
+          ctx.moveTo(p.x - flare, p.y)
+          ctx.lineTo(p.x + flare, p.y)
+          ctx.moveTo(p.x, p.y - flare)
+          ctx.lineTo(p.x, p.y + flare)
+          ctx.stroke()
+        }
+      }
+    }
+
+    const spawnMeteor = () => {
+      meteors.push({
+        x: width * (0.55 + Math.random() * 0.45),
+        y: -20 + Math.random() * height * 0.32,
+        vx: -(8 + Math.random() * 3),
+        vy: 4 + Math.random() * 2.5,
+        life: 0,
+        maxLife: 85 + Math.random() * 45,
+        length: 65 + Math.random() * 75,
+      })
+    }
+
+    const drawMeteors = () => {
+      if (frame > nextMeteorFrame) {
+        spawnMeteor()
+        if (Math.random() > 0.55) spawnMeteor()
+        nextMeteorFrame = frame + 380 + Math.floor(Math.random() * 460)
+      }
+      meteors = meteors.filter((meteor) => meteor.life < meteor.maxLife && meteor.x > -100 && meteor.x < width + 100 && meteor.y < height + 100)
+      for (const meteor of meteors) {
+        meteor.x += meteor.vx
+        meteor.y += meteor.vy
+        meteor.life += 1
+        const fade = Math.sin((meteor.life / meteor.maxLife) * Math.PI)
+        const alpha = fade * (isDay ? 0.32 : 0.9)
+        const tailX = meteor.x - meteor.vx * (meteor.length / 10)
+        const tailY = meteor.y - meteor.vy * (meteor.length / 10)
+        const gradient = ctx.createLinearGradient(meteor.x, meteor.y, tailX, tailY)
+        gradient.addColorStop(0, `rgba(255,255,255,${alpha})`)
+        gradient.addColorStop(1, 'rgba(255,255,255,0)')
+        ctx.strokeStyle = gradient
+        ctx.lineWidth = 2
+        ctx.lineCap = 'round'
+        ctx.beginPath()
+        ctx.moveTo(meteor.x, meteor.y)
+        ctx.lineTo(tailX, tailY)
+        ctx.stroke()
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`
+        ctx.beginPath()
+        ctx.arc(meteor.x, meteor.y, 1.7, 0, Math.PI * 2)
         ctx.fill()
       }
     }
@@ -123,6 +185,7 @@ export default function WeatherCanvas({ kind, isDay }) {
       if (clouds.length) drawClouds()
       if (precip) drawPrecip()
       else drawSkyParticles()
+      if (isClear && !reduce) drawMeteors()
       raf = requestAnimationFrame(draw)
     }
 

@@ -214,9 +214,9 @@ export default function WeatherScreen({
           <button
             type="button"
             className={`icon-btn ${weekExpanded ? 'active' : ''}`}
-            onClick={() => setWeekExpanded((value) => !value)}
-            aria-label="Toggle forecast list"
-            title="Forecast list"
+            onClick={onOpenCities}
+            aria-label="Manage cities"
+            title="Manage cities"
           >
             <svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true">
               <path d="M4 7h11M4 12h11M4 17h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
